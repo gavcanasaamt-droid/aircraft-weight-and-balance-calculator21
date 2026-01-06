@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cessna 150 Weight & Balance</title>
+<style>
+body { font-family:"Segoe UI",Arial,sans-serif; background:radial-gradient(circle at top,#1b3a57 0%,#0b1f33 45%,#071521 100%); margin:0; padding:20px; }
+.card { max-width:950px; margin:auto; background:linear-gradient(180deg,#ffffff 0%,#f4f8fc 100%); padding:26px; border-radius:16px; box-shadow:0 20px 40px rgba(0,0,0,.35); border:1px solid #c7d6ea; position:relative; }
+h1 { margin:0; letter-spacing:1px; color:#0b2a45; font-size:1.8em; }
+.subtitle { color:#355f8c; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; margin-top:6px; }
+.aviation-bar { height:6px; background:linear-gradient(90deg,#1f6feb,#6cbcff,#1f6feb); margin:12px 0 22px; border-radius:6px; }
+table { width:100%; border-collapse:collapse; margin-bottom:18px; background:#fff; border-radius:12px; overflow:hidden; }
+th,td { border-bottom:1px solid #d7e2f1; padding:10px; text-align:center; }
+th { background:#eaf2fb; text-transform:uppercase; font-size:12px; }
+tr:hover td { background:#f1f7ff; }
+input { width:100%; padding:7px; border-radius:8px; border:1px solid #c7d6ea; text-align:center; }
+button { padding:14px 22px; font-size:16px; border:none; border-radius:10px; cursor:pointer; background:#1f6feb; color:#fff; }
+#envelope { border:1px solid #000; margin-top:12px; background:#f4f8fc; }
+.safe { color:#1a7f37; font-weight:bold; }
+.unsafe { color:#b42318; font-weight:bold; }
+footer { margin-top:28px; padding-top:18px; border-top:1px dashed #c7d6ea; font-size:13px; }
+.group { columns:2; line-height:1.6; }
+.aircraft-select { display:flex; align-items:center; gap:6px; background:#f4f8fc; padding:6px 12px; border-radius:8px; border:1px solid #c7d6ea; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+</style>
+</head>
+<body onload="updateLimits()">
+<div class="card">
+  <div class="card-header">
+    <h1>Cessna 150 Weight and Balance Calculator</h1>
+  </div>
+  <div class="aviation-bar"></div>
+  <p class="subtitle">Aviation Maintenance Technology • Weight & Balance</p>
+
+  <h3>Aircraft Limits</h3>
+  <p>Maximum Takeoff Weight (MTOW): <span id="mtow">1600</span> lb</p>
+  <p>Maximum Landing Weight (MLW): <span id="mlw">1600</span> lb</p>
+  <p>Maximum Zero Fuel Weight (MZFW): <span id="mzfw">1450</span> lb</p>
+  <p>CG Forward Limit: <span id="cgFwd">31</span> in</p>
+  <p>CG Aft Limit: <span id="cgAft">41</span> in</p>
+
+  <table>
+    <tr><th>Item</th><th>Weight (lb)</th><th>Arm (in)</th><th>Moment</th></tr>
+    <tr><td>Basic Empty Weight</td><td><input id="w_bew" type="number" value="1000" readonly></td><td><input id="a_bew" type="number" value="36" readonly></td><td id="m_bew">36000</td></tr>
+    <tr><td>Pilot</td><td><input id="w_pilot" type="number" value="170"></td><td><input id="a_pilot" type="number" value="37"></td><td id="m_pilot">0</td></tr>
+    <tr><td>Passenger</td><td><input id="w_passenger" type="number" value="150"></td><td><input id="a_passenger" type="number" value="73"></td><td id="m_passenger">0</td></tr>
+    <tr><td>Fuel</td><td><input id="w_fuel" type="number" value="24"></td><td><input id="a_fuel" type="number" value="48"></td><td id="m_fuel">0</td></tr>
+    <tr><td>Baggage Area 1</td><td><input id="w_bag1" type="number"></td><td><input id="a_bag1" type="number"></td><td id="m_bag1">0</td></tr>
+    <tr><td>Baggage Area 2</td><td><input id="w_bag2" type="number"></td><td><input id="a_bag2" type="number"></td><td id="m_bag2">0</td></tr>
+  </table>
+
+  <button onclick="calculate()">Calculate</button>
+  <button onclick="clearAll()" style="margin-left:10px;background:#6b7280;">Clear All</button>
+
+  <h3>Results</h3>
+  <p>Total Weight: <span id="totalWeight">0</span> lb</p>
+  <p>Total Moment: <span id="totalMoment">0</span> lb·in</p>
+  <p>Center of Gravity (CG): <span id="cg">0</span> in</p>
+  <p>Status: <span id="status" class=""></span></p>
+
+  <canvas id="envelope" width="500" height="300"></canvas>
+
+  <footer>
+    <strong>Made by – Group 1</strong>
+    <div class="group">
+      BUNDOC, ADRIAN B.<br>GRAJO, ALDRIN JOHN D.<br>VENERACION, ALDWIN M.<br>NOJADERA, ALEN NICO B.<br>SADIE, ALLEN CHRISTOFFE L.<br>MAUHAY, ALLEN JEMUEL S.<br>HILARIO, ANGELICA G.<br>DE SOTTO, BRIAN F.<br>GOJO CRUZ, BRYCE ANJELO D.<br>DAYAO, CYRUS JAY C.<br>PUNONGBAYAN, DAN GUILLERMO P.<br>SALES, DANTE F.<br>CASTRO, DWAYNE AIKEN P.<br>ORTEGA, EARL DUSTIN S.<br>CANASA, GABRIEL ANGELO V.<br>RONDOLOS, GV M.
+    </div>
+  </footer>
+</div>
+
+<script>
+// Aircraft limits for Cessna 150
+const MTOW = 1600, MLW = 1600, MZFW = 1450, CGfwd = 31, CGaft = 41;
+
+// Clear all inputs except BEW
+function clearAll(){
+  ["w_pilot","a_pilot","w_passenger","a_passenger","w_fuel","a_fuel","w_bag1","a_bag1","w_bag2","a_bag2"].forEach(id=>{
+    document.getElementById(id).value="";
+  });
+  ["m_pilot","m_passenger","m_fuel","m_bag1","m_bag2"].forEach(id=>{
+    document.getElementById(id).textContent="0";
+  });
+  document.getElementById("totalWeight").textContent="0";
+  document.getElementById("totalMoment").textContent="0";
+  document.getElementById("cg").textContent="0";
+  document.getElementById("status").textContent="";
+  drawEnvelopeDot(0, CGfwd, true);
+}
+
+// Buzzer sound
+function playBuzzer(freq,dur){
+  const ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.type="square";
+  osc.frequency.value=freq;
+  osc.start();
+  gain.gain.setValueAtTime(0.1,ctx.currentTime);
+  osc.stop(ctx.currentTime+dur);
+}
+
+// Draw doghouse envelope
+function drawEnvelopeDot(weight, cg, safe){
+  const canvas=document.getElementById("envelope");
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Draw doghouse shape
+  ctx.beginPath();
+  ctx.moveTo(50,250);
+  ctx.lineTo(50,80);
+  ctx.lineTo(150,50);
+  ctx.lineTo(350,50);
+  ctx.lineTo(450,80);
+  ctx.lineTo(450,250);
+  ctx.closePath();
+  ctx.strokeStyle="#000";
+  ctx.lineWidth=2;
+  ctx.stroke();
+
+  // Draw weight labels
+  ctx.font="10px Arial";
+  ctx.fillStyle="#000";
+  for(let w=0; w<=MTOW; w+=200){
+    let y=250-(w/MTOW)*200;
+    ctx.beginPath(); ctx.moveTo(45,y); ctx.lineTo(50,y); ctx.stroke();
+    ctx.fillText(w,10,y+3);
+  }
+
+  // Draw CG labels
+  for(let c=CGfwd;c<=CGaft;c+=2){
+    let x=50+((c-CGfwd)/(CGaft-CGfwd))*400;
+    ctx.beginPath(); ctx.moveTo(x,250); ctx.lineTo(x,245); ctx.stroke();
+    ctx.fillText(c,x-5,265);
+  }
+
+  // Draw point
+  const x=50+((cg-CGfwd)/(CGaft-CGfwd))*400;
+  const y=250-(weight/MTOW)*200;
+  ctx.beginPath();
+  ctx.arc(x,y,6,0,Math.PI*2);
+  ctx.fillStyle=safe?"green":"red";
+  ctx.fill();
+}
+
+// Calculate total weight, moment, CG
+function calculate(){
+  const items=[
+    {w:"w_bew",a:"a_bew",m:"m_bew"},
+    {w:"w_pilot",a:"a_pilot",m:"m_pilot"},
+    {w:"w_passenger",a:"a_passenger",m:"m_passenger"},
+    {w:"w_fuel",a:"a_fuel",m:"m_fuel"},
+    {w:"w_bag1",a:"a_bag1",m:"m_bag1"},
+    {w:"w_bag2",a:"a_bag2",m:"m_bag2"}
+  ];
+  let totalW=0,totalM=0;
+  items.forEach(i=>{
+    const w=Number(document.getElementById(i.w).value)||0;
+    const a=Number(document.getElementById(i.a).value)||0;
+    const m=w*a;
+    document.getElementById(i.m).textContent=m.toFixed(1);
+    totalW+=w;
+    totalM+=m;
+  });
+  const cg=totalM/totalW||0;
+  document.getElementById("totalWeight").textContent=totalW.toFixed(1);
+  document.getElementById("totalMoment").textContent=totalM.toFixed(1);
+  document.getElementById("cg").textContent=cg.toFixed(2);
+
+  let safe = (totalW<=MTOW) && (cg>=CGfwd && cg<=CGaft);
+  document.getElementById("status").textContent = safe?"SAFE":"UNSAFE";
+  document.getElementById("status").className = safe?"safe":"unsafe";
+  drawEnvelopeDot(totalW,cg,safe);
+  playBuzzer(safe?1000:200,0.3);
+}
+
+// Initialize
+clearAll();
+</script>
+</body>
+</html>
